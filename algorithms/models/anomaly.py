@@ -1,5 +1,4 @@
 from pyspark.sql.functions import col, count, avg, sum as _sum, when, round
-from algorithms.utils.visualizer import plot_api_anomalies
 
 class ApiAnomalyAnalyzer:
     """
@@ -26,7 +25,12 @@ class ApiAnomalyAnalyzer:
         print("[Аномалии] Доля ошибок 500 по эндпоинтам:")
         error_stats.show(truncate=False)
 
-        # 3. Визуализация для наглядного поиска выбросов
         pdf = self.df.select("response_time_ms", "response_status_code").toPandas()
-        plot_api_anomalies(pdf, p99)
-        return error_stats
+    
+        return pdf
+
+    def run_for_ui(self):
+        percentiles = self.df.approxQuantile("response_time_ms", [0.99], 0.01)
+        p99 = percentiles[0]
+        pdf = self.df.select("response_time_ms", "response_status_code").toPandas()
+        return None, pdf, p99

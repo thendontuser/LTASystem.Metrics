@@ -1,5 +1,4 @@
 from pyspark.sql.functions import col, avg, sum as _sum, when, count
-from algorithms.utils.visualizer import plot_ai_effectiveness
 import pandas as pd
 
 class AiEffectivenessAnalyzer:
@@ -34,12 +33,24 @@ class AiEffectivenessAnalyzer:
 
         total = edit_stats.collect()[0]["total_feedbacks"]
         edited = edit_stats.collect()[0]["edited_count"]
-        pdf = pd.DataFrame(
-            {
-                'edited': [edited],
-                'not_edited': [total - edited]
-            }
-        )
-        plot_ai_effectiveness(pdf)
 
-        return edit_stats
+        return edited, (total - edited)
+
+    def run_for_ui(self):
+        """
+        Специальный метод для интерфейса (app.py).
+        Возвращает два числа: (кол-во исправлений, кол-во без изменений).
+        """
+        # Считаем общую статистику
+        stats = self.df.agg(
+            count("feedback_id").alias("total"),
+            _sum(when(col("did_student_edit_after_ai") == True, 1).otherwise(0)).alias("edited")
+        ).collect()[0]
+
+        total = stats["total"]
+        edited = stats["edited"]
+        not_edited = total - edited
+
+        print(f"[ИИ] Всего проверок ИИ: {total}. Студенты исправили: {edited}. Оставили как есть: {not_edited}")
+
+        return edited, not_edited

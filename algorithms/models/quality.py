@@ -1,5 +1,4 @@
 from pyspark.sql.functions import col, count, avg, sum as _sum, when, round
-from algorithms.utils.visualizer import plot_bug_quality
 
 class BugQualityAnalyzer:
     """
@@ -32,6 +31,5 @@ class BugQualityAnalyzer:
         rework_rate.show(truncate=False)
 
         pdf_rework = rework_rate.toPandas()
-        plot_bug_quality(pdf_rework)
 
-        return rework_rate
+        return pdf_rework

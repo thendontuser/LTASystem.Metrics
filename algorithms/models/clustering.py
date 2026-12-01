@@ -2,7 +2,6 @@ from pyspark.ml.feature import VectorAssembler, StandardScaler
 from pyspark.ml.clustering import KMeans
 from pyspark.ml.evaluation import ClusteringEvaluator
 from pyspark.sql.functions import col, avg, count
-from algorithms.utils.visualizer import plot_clusters
 
 class StudentBehaviorAnalyzer:
     """
@@ -40,7 +39,5 @@ class StudentBehaviorAnalyzer:
             count("user_id").alias("students_in_cluster")
         ).orderBy("prediction").show()
 
-        # 6. Визуализация
         pdf = predictions.select("avg_time_on_page", "acceptance_rate", "total_api_requests", "prediction").toPandas()
-        plot_clusters(pdf)
-        return predictions
+        return pdf

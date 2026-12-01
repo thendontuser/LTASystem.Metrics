@@ -1,6 +1,5 @@
 from pyspark.sql.functions import col, to_date, count, countDistinct
 from pyspark.sql.window import Window
-from algorithms.utils.visualizer import plot_engagement
 
 class EngagementAnalyzer:
     """
@@ -29,6 +28,5 @@ class EngagementAnalyzer:
         print(f"[Вовлеченность] Средний DAU: {avg_daily:.2f}. 'Липкость' (DAU/всего): {stickiness:.1f}%")
 
         pdf_daily = daily_active.toPandas()
-        plot_engagement(pdf_daily)
 
-        return daily_active
+        return pdf_daily
