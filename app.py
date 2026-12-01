@@ -59,16 +59,13 @@ class AnalyticsApp(ctk.CTk):
             btn.pack(pady=15, padx=15, anchor="e")
 
     def open_plot_window(self, analysis):
-        # 1. Создаем новое окно
         top = ctk.CTkToplevel(self)
         top.title(analysis["title"])
         top.geometry("900x700")
         top.transient(self)
         
-        # Блокируем взаимодействие с главным окном (опционально)
         top.grab_set()
 
-        # 2. Создаем индикатор загрузки (в центре окна)
         loading_frame = ctk.CTkFrame(top, fg_color="transparent")
         loading_frame.pack(fill="both", expand=True)
         
@@ -77,17 +74,13 @@ class AnalyticsApp(ctk.CTk):
         
         progressbar = ctk.CTkProgressBar(loading_frame, mode="indeterminate", width=300)
         progressbar.pack()
-        progressbar.start() # Запускаем анимацию
+        progressbar.start()
 
-        # 3. Создаем фрейм, куда потом вставим график (пока скрыт)
         plot_frame = ctk.CTkFrame(top, fg_color="transparent")
 
-        # 4. Запускаем анализ в фоновом потоке, чтобы не вешать UI
         def background_task():
             try:
-                # Получаем фигуру (это долгий процесс)
                 fig = analysis["func"]()
-# Как только готово — возвращаемся в главный поток и обновляем UI
                 top.after(0, lambda: self.display_plot(top, fig, loading_frame, plot_frame))
             except Exception as e:
                 top.after(0, lambda: self.show_error(top, e, loading_frame))
@@ -98,16 +91,13 @@ class AnalyticsApp(ctk.CTk):
 
     def display_plot(self, top, fig, loading_frame, plot_frame):
         """Вызывается, когда график готов (в главном потоке)."""
-        # Удаляем индикатор загрузки
         loading_frame.destroy()
 
-        # Показываем график
         plot_frame.pack(fill="both", expand=True, padx=10, pady=10)
         canvas = FigureCanvasTkAgg(fig, master=plot_frame)
         canvas.draw()
         canvas.get_tk_widget().pack(fill="both", expand=True)
         
-        # Разблокируем главное окно
         top.grab_release()
 
     def show_error(self, top, error, loading_frame):
@@ -116,8 +106,7 @@ class AnalyticsApp(ctk.CTk):
         err_label = ctk.CTkLabel(top, text=f"Ошибка при построении графика:\n{error}", text_color="red", font=("Roboto", 16))
         err_label.pack(expand=True)
         top.grab_release()
-
-    # --- ФУНКЦИИ ГЕНЕРАЦИИ ГРАФИКОВ (без изменений) ---
+        
     def get_cluster_fig(self):
         sba = clustering.StudentBehaviorAnalyzer(self.features_df)
         pdf = sba.run()
