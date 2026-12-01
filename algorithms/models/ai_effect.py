@@ -1,4 +1,6 @@
 from pyspark.sql.functions import col, avg, sum as _sum, when, count
+from algorithms.utils.visualizer import plot_ai_effectiveness
+import pandas as pd
 
 class AiEffectivenessAnalyzer:
     """
@@ -29,4 +31,15 @@ class AiEffectivenessAnalyzer:
         
         print("[ИИ] Среднее время, потраченное на правки после ИИ (сек):")
         edits_after_ai.show()
+
+        total = edit_stats.collect()[0]["total_feedbacks"]
+        edited = edit_stats.collect()[0]["edited_count"]
+        pdf = pd.DataFrame(
+            {
+                'edited': [edited],
+                'not_edited': [total - edited]
+            }
+        )
+        plot_ai_effectiveness(pdf)
+
         return edit_stats
