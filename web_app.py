@@ -12,12 +12,71 @@ API_URL = "http://127.0.0.1:8000"
 # Навигация
 st.sidebar.header("Меню")
 page = st.sidebar.radio("Выберите раздел:", [
-    "1. Прогноз риска баг-репорта",
-    "2. Прогноз дропаута студента",
-    "3. Прогноз времени проверки"
+    "Обзорный дашборд",
+    "Прогноз риска баг-репорта",
+    "Прогноз дропаута студента",
+    "Прогноз времени проверки"
 ])
 
-if page == "1. Прогноз риска баг-репорта":
+if page == "Обзорный дашборд":
+    st.header("Сводная аналитика ML-моделей")
+    st.write("Данный дашборд отображает качество обученных моделей и их ключевые признаки.")
+    
+    try:
+        res = requests.get(f"{API_URL}/metrics").json()
+        
+        # 1. Метрики в виде карточек (KPI)
+        st.subheader("Ключевые метрики качества")
+        col1, col2, col3 = st.columns(3)
+        
+        col1.metric("ROC-AUC (Риск возврата)", f"{res['risk']['auc']:.2f}", help="Чем ближе к 1.0, тем лучше")
+        col2.metric("ROC-AUC (Дропаут)", f"{res['dropout']['auc']:.2f}", help="Чем ближе к 1.0, тем лучше")
+        col3.metric("MAE (Время проверки)", f"{res['review_time']['mae']:.1f} сек", help="Средняя ошибка в секундах")
+        
+        st.divider()
+
+        # 2. Важность признаков (Feature Importance)
+        st.subheader("Что больше всего влияет на риск возврата отчета?")
+        st.write("График показывает, какие факторы модель считает самыми важными при выставлении прогноза.")
+        
+        importances = res['risk']['importance']
+        features = res['risk']['features']
+        
+        df_imp = pd.DataFrame({
+            'Признак': features,
+            'Вес': importances
+        }).sort_values(by='Вес', ascending=True)
+        
+        fig, ax = plt.subplots(figsize=(10, 5))
+        sns.barplot(data=df_imp, x='Вес', y='Признак', palette='viridis', ax=ax)
+        ax.set_title('Важность признаков (Модель риска возврата)')
+        ax.set_xlabel('Вес признака')
+        st.pyplot(fig)
+        
+        # 3. Сравнение моделей (столбчатая диаграмма)
+        st.subheader("Сравнение моделей по точности")
+        # Для сравнения возьмем метрику Accuracy (если она есть) или ROC-AUC
+        model_names = ['Риск (Risk)', 'Дропаут (Dropout)']
+        accuracies = [res['risk'].get('accuracy', 0), res['dropout'].get('accuracy', 0)]
+        
+        fig2, ax2 = plt.subplots(figsize=(8, 4))
+        bars = ax2.bar(model_names, accuracies, color=['#3498db', '#e74c3c'])
+        ax2.set_ylim(0, 1.15)
+        ax2.set_ylabel('Accuracy (Доля правильных ответов)')
+        ax2.set_title('Сравнение Accuracy двух классификаторов')
+        
+        # Подписи над столбцами
+        for bar in bars:
+            height = bar.get_height()
+            ax2.text(bar.get_x() + bar.get_width()/2., height,
+                    f'{height:.2f}',
+                    ha='center', va='bottom')
+        st.pyplot(fig2)
+
+    except Exception as e:
+        st.error(f"Ошибка подключения к API: {e}. Убедитесь, что api.py запущен.")
+
+elif page == "Прогноз риска баг-репорта":
     st.header("Вернут ли баг-репорт на доработку?")
     st.write("Модель анализирует поведение студента и предсказывает вероятность возврата.")
     
@@ -61,7 +120,7 @@ if page == "1. Прогноз риска баг-репорта":
             except Exception as e:
                 st.error(f"Не удалось соединиться с API: {e}")
 
-elif page == "2. Прогноз дропаута студента":
+elif page == "Прогноз дропаута студента":
     st.header("Бросит ли студент обучение?")
     st.write("Прогноз вероятности того, что студент перестанет выполнять задания.")
     
@@ -91,7 +150,7 @@ elif page == "2. Прогноз дропаута студента":
             except Exception as e:
                 st.error(f"Ошибка API: {e}")
 
-elif page == "3. Прогноз времени проверки":
+elif page == "Прогноз времени проверки":
     st.header("Сколько времени займет проверка отчета?")
     st.write("Прогноз времени, которое преподаватель потратит на проверку.")
     

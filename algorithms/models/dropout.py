@@ -28,9 +28,22 @@ class DropoutPredictor:
         status_agg = self.reports.groupBy("user_id").agg(
             _sum(when(col("status") == "Accepted", 1).otherwise(0)).alias("accepted_count")
         ).withColumn("label", when(col("accepted_count") > 0, 0.0).otherwise(1.0)).drop("accepted_count")
-
+        
+        status_agg = self.reports.groupBy("user_id").agg(
+            _sum(when(col("status") == "Accepted", 1).otherwise(0)).alias("accepted_count")
+        )
+        
         dataset = views_agg.join(clicks_agg, on="user_id", how="left") \
                            .join(status_agg, on="user_id", how="left").fillna(0)
+        
+        # Формируем label
+        dataset = dataset.withColumn(
+            "label",
+            when((col("total_views") == 0) | (col("total_clicks") == 0), 1.0) # Нет активности = дропаут
+            .when(col("accepted_count") > 0, 0.0) # Есть Accepted = успех
+            .otherwise(1.0) # Активность есть, но Accepted нет = риск
+        ).drop("accepted_count")
+        
         return dataset
 
     def train(self):
